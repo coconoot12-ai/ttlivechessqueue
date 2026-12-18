@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chess Queue Overlay</title>
+<style>
+  :root {
+    --bg: #071521;
+    --panel: rgba(13, 35, 51, .94);
+    --panel2: rgba(17, 47, 65, .92);
+    --cyan: #67e8f9;
+    --cyan2: #22d3ee;
+    --text: #effcff;
+    --muted: #9ab8c7;
+    --line: rgba(103,232,249,.22);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; color: var(--text);
+    background: transparent;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif;
+  }
+  .wrap { width: min(460px, calc(100vw - 28px)); margin: 22px; }
+  .queue {
+    overflow: hidden; border: 1px solid var(--line); border-radius: 22px;
+    background: linear-gradient(145deg, rgba(7,21,33,.97), rgba(11,37,53,.96));
+    box-shadow: 0 18px 55px rgba(0,0,0,.32), 0 0 28px rgba(34,211,238,.10);
+  }
+  .top {
+    padding: 18px 20px; display:flex; align-items:center; justify-content:space-between;
+    border-bottom: 1px solid var(--line);
+  }
+  .brand { display:flex; gap:11px; align-items:center; font-weight:900; letter-spacing:.12em; font-size:17px; }
+  .knight {
+    width:35px; height:35px; display:grid; place-items:center; border-radius:11px;
+    color:#06202c; background:var(--cyan); font-size:21px;
+    box-shadow:0 0 20px rgba(103,232,249,.25);
+  }
+  .live { color:#8df5d0; font-size:10px; font-weight:800; letter-spacing:.15em; }
+  .live:before { content:""; display:inline-block; width:7px; height:7px; margin-right:7px; border-radius:50%; background:#4ade80; box-shadow:0 0 9px #4ade80; }
+  .content { padding:16px; display:grid; gap:12px; }
+  .section {
+    background:var(--panel); border:1px solid var(--line); border-radius:15px; padding:15px 16px;
+  }
+  .label { color:var(--muted); font-size:10px; font-weight:850; letter-spacing:.16em; margin-bottom:9px; }
+  .current-name { font-size:23px; font-weight:850; line-height:1.15; overflow-wrap:anywhere; }
+  .sub { margin-top:6px; color:var(--muted); font-size:11px; }
+  .next { background:linear-gradient(110deg, rgba(15,57,73,.96), rgba(13,39,55,.96)); border-color:rgba(103,232,249,.45); }
+  .next .label { color:var(--cyan); }
+  .next-name { font-size:19px; font-weight:850; overflow-wrap:anywhere; }
+  .players { display:grid; gap:8px; }
+  .player { display:flex; align-items:center; gap:10px; font-size:13px; font-weight:650; }
+  .num {
+    width:23px; height:23px; display:grid; place-items:center; flex:0 0 23px;
+    border-radius:7px; background:rgba(103,232,249,.12); color:var(--cyan); font-size:11px;
+  }
+  .empty { color:var(--muted); font-size:12px; padding:2px 0; }
+  .footer {
+    padding:13px 18px; text-align:center; color:var(--cyan);
+    border-top:1px solid var(--line); font-size:11px; font-weight:900; letter-spacing:.12em;
+    background:rgba(3,17,27,.55);
+  }
+  .admin {
+    margin:16px 22px 28px; width:min(460px, calc(100vw - 44px));
+    padding:15px; border:1px solid #cbd5e1; border-radius:15px;
+    background:#f8fafc; color:#0f172a; font-family:inherit;
+  }
+  .admin h2 { margin:0 0 5px; font-size:15px; }
+  .admin p { margin:0 0 12px; color:#475569; font-size:12px; line-height:1.45; }
+  .controls { display:flex; gap:8px; }
+  input {
+    min-width:0; flex:1; padding:10px 11px; border:1px solid #cbd5e1;
+    border-radius:9px; font:inherit; font-size:13px; color:#0f172a;
+  }
+  button {
+    border:0; border-radius:9px; padding:10px 12px; font:inherit;
+    font-size:12px; font-weight:800; cursor:pointer;
+  }
+  .add { background:#0891b2; color:white; }
+  .next-btn { background:#0f172a; color:white; }
+  .clear { background:#e2e8f0; color:#334155; }
+  .admin-actions { display:flex; gap:8px; margin-top:9px; }
+  .note { margin-top:10px!important; font-size:11px!important; }
+  @media (max-width:520px) {
+    .wrap { margin:12px auto; }
+    .admin { margin:12px auto 20px; }
+  }
+</style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="queue" aria-label="Chess waitlist overlay">
+      <header class="top">
+        <div class="brand"><span class="knight">♞</span><span>CHESS QUEUE</span></div>
+        <span class="live">LIVE QUEUE</span>
+      </header>
+      <div class="content">
+        <section class="section">
+          <div class="label">♟ NOW PLAYING</div>
+          <div class="current-name" id="current">Open challenge</div>
+          <div class="sub">Your current 1v1 match</div>
+        </section>
+        <section class="section next">
+          <div class="label">⚡ NEXT UP</div>
+          <div class="next-name" id="next">Waiting for a challenger</div>
+        </section>
+        <section class="section">
+          <div class="label">WAITING LIST <span id="count">(0)</span></div>
+          <div class="players" id="players"><div class="empty">No players in the queue yet.</div></div>
+        </section>
+      </div>
+      <footer class="footer">TYPE !WAITLIST TO JOIN</footer>
+    </section>
+  </main>
+
+  <section class="admin">
+    <h2>Queue control · test mode</h2>
+    <p>Voeg testspelers toe en beheer de wachtrij. Dit paneel is alleen lokaal; het leest nog geen TikTok-chat.</p>
+    <div class="controls">
+      <input id="playerName" maxlength="24" placeholder="TikTok-naam (bijv. ChessFan)" aria-label="Spelersnaam">
+      <button class="add" id="addBtn">Add</button>
+    </div>
+    <div class="admin-actions">
+      <button class="next-btn" id="nextBtn">Next player</button>
+      <button class="clear" id="clearBtn">Clear queue</button>
+    </div>
+    <p class="note" id="status" aria-live="polite">Klaar om te testen.</p>
+  </section>
+
+<script>
+(() => {
+  const queue = [];
+  let current = "Open challenge";
+  const $ = id => document.getElementById(id);
+
+  function render() {
+    $("current").textContent = current;
+    $("next").textContent = queue[0] ? "@" + queue[0] : "Waiting for a challenger";
+    $("count").textContent = "(" + queue.length + ")";
+    const list = $("players");
+    list.replaceChildren();
+    if (!queue.length) {
+      const empty = document.createElement("div");
+      empty.className = "empty";
+      empty.textContent = "No players in the queue yet.";
+      list.append(empty);
+      return;
+    }
+    queue.slice(0, 5).forEach((name, i) => {
+      const row = document.createElement("div");
+      row.className = "player";
+      const number = document.createElement("span");
+      number.className = "num";
+      number.textContent = String(i + 1);
+      const label = document.createElement("span");
+      label.textContent = "@" + name;
+      row.append(number, label);
+      list.append(row);
+    });
+    if (queue.length > 5) {
+      const more = document.createElement("div");
+      more.className = "empty";
+      more.textContent = "+ " + (queue.length - 5) + " more waiting";
+      list.append(more);
+    }
+  }
+
+  function addPlayer() {
+    const input = $("playerName");
+    const name = input.value.trim().replace(/^@/, "").replace(/\s+/g, "");
+    if (!name) { $("status").textContent = "Vul eerst een naam in."; return; }
+    if (queue.some(n => n.toLowerCase() === name.toLowerCase())) {
+      $("status").textContent = "Deze speler staat al in de wachtrij.";
+      return;
+    }
+    queue.push(name);
+    input.value = "";
+    $("status").textContent = "@" + name + " toegevoegd aan de wachtrij.";
+    render();
+  }
+
+  $("addBtn").addEventListener("click", addPlayer);
+  $("playerName").addEventListener("keydown", e => { if (e.key === "Enter") addPlayer(); });
+  $("nextBtn").addEventListener("click", () => {
+    if (!queue.length) { $("status").textContent = "De wachtrij is leeg."; return; }
+    current = queue.shift();
+    $("status").textContent = "@" + current + " is nu aan de beurt.";
+    render();
+  });
+  $("clearBtn").addEventListener("click", () => {
+    queue.length = 0;
+    $("status").textContent = "De wachtrij is leeggemaakt.";
+    render();
+  });
+  render();
+})();
+</script>
+</body>
+</html>
